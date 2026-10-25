@@ -36,8 +36,14 @@ export type Wish = {
   matches: { filter: string; word: string }[];
 };
 
-export const chosenFilters = (r: Interpretation) =>
-  Array.from(new Set(r.wishes.flatMap((w) => w.matches.map((m) => m.filter))));
+/** Airbnb requires every category tag, so these would cancel out a mix of property types. */
+const BROAD_TAGS = new Set(["omg", "design"]);
+
+export const chosenFilters = (r: Interpretation) => {
+  const keys = Array.from(new Set(r.wishes.flatMap((w) => w.matches.map((m) => m.filter))));
+  const propertyTypes = keys.filter((k) => CATALOG_BY_KEY.get(k)?.group === "property-type");
+  return propertyTypes.length > 1 ? keys.filter((k) => !BROAD_TAGS.has(k)) : keys;
+};
 
 const unmatchedWishes = (r: Interpretation) =>
   r.wishes.filter((w) => w.matches.length === 0).map((w) => w.phrase);
@@ -102,11 +108,14 @@ function systemPrompt(today: string): string {
 Today is ${today}.
 
 Fields:
-- place: a searchable place name like "Asheville, NC" or "Yosemite National Park", or "" if none. If several places are named ("North Carolina or Virginia"), use one region that covers them ("Blue Ridge Mountains").
+- place: a searchable place name, or "" if none. Use the specific place only when the traveller names where they want to stay ("in Asheville", "Yosemite National Park"). When they're vague about where, use one larger region that covers everywhere they'd accept, never a single town or city in it. The region must be a name a map recognises: a state or province, or a well-known named region, coast or mountain range. Never invent one like "Central Oklahoma"; if no named region fits, use the state or province. Add "State" to a state that shares its name with a city ("Washington State", "New York State"), or the map picks the city.
+  - drive time or distance from somewhere ("2 hours from LA", "near Oklahoma City") → the region around it ("Southern California", "Oklahoma"), not the city itself or one town at that distance
+  - several places ("North Carolina or Virginia") → one region covering them ("Blue Ridge Mountains")
+  - a kind of place ("somewhere in the mountains near Denver", "a beach town in Mexico") → the region ("Colorado Rockies", "Pacific coast of Mexico")
 - Exact dates go in checkin/checkout as YYYY-MM-DD. Vague timing like "a weekend in October" uses flexibleLength + flexibleMonths instead. flexibleLength is the trip length: "month" only for month-long stays; if only a month is named ("in December"), use "week". Otherwise leave dates "" and flexibleLength "none".
 - adults is the number of adults stated or implied (a couple or romantic trip means 2), otherwise 0. pets is true for dog-friendly or travelling with a pet.
 - priceMaxPerNight is USD per night, 0 for no limit. "Affordable", "cheap" or "budget" without a number means 150.
-- minBedrooms is 0 unless stated or implied by group size. "Big house" without a number means 4; that is all it sets.
+- minBedrooms is 0 unless the traveller states a bedroom count; group size alone doesn't set it, since adults already ensures the place sleeps everyone. "Big house" without a number means 4; that is all it sets.
 
 Wishes and filters:
 - wishes: split everything else the traveller wants into short phrases in their words. Skip anything a field above already covers (guests, pets, price, bedrooms, place, dates).
@@ -192,19 +201,41 @@ export function buildSearchUrl(r: Interpretation): string {
   return `https://www.airbnb.com/s/homes?${qs.toString()}`;
 }
 
-function searchEmail(
+export function searchEmail(
   query: string,
   r: Interpretation,
   url: string,
   visitorId: string | null,
 ): { title: string; content: string } {
+  const qs = new URL(url).searchParams;
   const labels = chosenFilters(r).map((key) => CATALOG_BY_KEY.get(key)?.label ?? key);
   const unmatched = unmatchedWishes(r);
+
+  const months = qs.getAll("flexible_trip_dates[]").join(", ");
+  const dates = qs.get("checkin")
+    ? `${qs.get("checkin")} to ${qs.get("checkout")}`
+    : qs.get("date_picker_type")
+      ? `flexible, a ${r.flexibleLength}${months ? ` in ${months}` : ""}`
+      : "";
+  const guests = [
+    qs.get("adults") && `${qs.get("adults")} adults`,
+    qs.get("children") && `${qs.get("children")} children`,
+    qs.get("pets") && "pets",
+  ].filter(Boolean);
+  const nights = Number(qs.get("price_filter_num_nights"));
+  const price = qs.get("price_max") && `$${Number(qs.get("price_max")) / nights} per night`;
+  const bedrooms = qs.get("min_bedrooms");
+  const place = qs.get("query");
+
   const lines = [
     `Their search: "${query}"`,
-    `Filters: ${labels.join(", ") || "none"}`,
+    labels.length ? `Filters: ${labels.join(", ")}` : "",
+    place ? `Location: ${place}` : "",
+    dates ? `Dates: ${dates}` : "",
+    guests.length ? `Guests: ${guests.join(", ")}` : "",
+    price ? `Max price: ${price}` : "",
+    bedrooms ? `Min bedrooms: ${bedrooms}` : "",
     unmatched.length ? `Couldn't filter: ${unmatched.join(", ")}` : "",
-    `Claude's read: ${r.summary}`,
     `Airbnb link: ${url}`,
     visitorId ? `Visitor: ${visitorId}` : "",
   ];

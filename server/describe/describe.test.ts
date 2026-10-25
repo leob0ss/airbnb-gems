@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG_BY_KEY } from "./catalog";
-import { buildSearchUrl, type Interpretation } from "./describe";
+import { buildSearchUrl, chosenFilters, searchEmail, type Interpretation } from "./describe";
 import { WORDS } from "./words";
 
 const base: Interpretation = {
@@ -70,6 +70,60 @@ describe("buildSearchUrl", () => {
   it("leaves out everything that wasn't asked for", () => {
     const qs = params({});
     expect([...qs.keys()]).toEqual(["refinement_paths[]", "search_mode", "currency"]);
+  });
+});
+
+describe("chosenFilters", () => {
+  const wish = (...filters: string[]) => ({
+    phrase: filters.join(" "),
+    matches: filters.map((filter) => ({ filter, word: filter })),
+  });
+
+  it("drops OMG! and Design when several property types are chosen", () => {
+    const r = { ...base, wishes: [wish("train", "dome"), wish("omg", "design"), wish("hot-tub")] };
+    expect(chosenFilters(r)).toEqual(["train", "dome", "hot-tub"]);
+  });
+
+  it("keeps OMG! and Design with a single property type", () => {
+    const r = { ...base, wishes: [wish("castle"), wish("omg")] };
+    expect(chosenFilters(r)).toEqual(["castle", "omg"]);
+  });
+});
+
+describe("searchEmail", () => {
+  const email = (r: Partial<Interpretation>) => {
+    const full = { ...base, ...r };
+    return searchEmail("a query", full, buildSearchUrl(full), null).content;
+  };
+
+  it("lists every setting applied to the Airbnb link", () => {
+    const content = email({
+      place: "Oklahoma City, OK",
+      checkin: "2026-11-22",
+      checkout: "2026-11-23",
+      adults: 2,
+      pets: true,
+      priceMaxPerNight: 150,
+      minBedrooms: 4,
+      wishes: [{ phrase: "hot tub", matches: [{ filter: "hot-tub", word: "hot tub" }] }],
+    });
+    expect(content).toContain("Location: Oklahoma City, OK");
+    expect(content).toContain("Dates: 2026-11-22 to 2026-11-23");
+    expect(content).toContain("Guests: 2 adults, pets");
+    expect(content).toContain("Max price: $150 per night");
+    expect(content).toContain("Min bedrooms: 4");
+    expect(content).toContain("Filters: Hot tub");
+  });
+
+  it("leaves out settings that weren't applied", () => {
+    const content = email({});
+    expect(content).not.toMatch(/Location|Dates|Guests|Max price|Min bedrooms|Filters/);
+  });
+
+  it("describes flexible dates", () => {
+    expect(email({ flexibleLength: "weekend", flexibleMonths: ["may"] })).toContain(
+      "Dates: flexible, a weekend in may",
+    );
   });
 });
 

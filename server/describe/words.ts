@@ -128,6 +128,47 @@ export const WORDS: Record<string, { exact?: string[]; closeEnough?: string[] }>
     exact: ["patio", "balcony", "terrace", "deck", "porch"],
     closeEnough: ["morning coffee outside", "outdoor seating"],
   },
+  backyard: {
+    exact: ["backyard", "back yard", "yard", "garden", "lawn"],
+    closeEnough: ["space for the kids to run around", "big outdoor space", "room for lawn games"],
+  },
+  "outdoor-dining": {
+    exact: ["outdoor dining", "dining outside", "eat outside", "al fresco dining"],
+    closeEnough: ["dinner under the stars", "family meals outside"],
+  },
+  "outdoor-kitchen": {
+    exact: ["outdoor kitchen", "summer kitchen"],
+  },
+  "outdoor-shower": {
+    exact: ["outdoor shower", "open-air shower"],
+    closeEnough: ["rinse off after the beach"],
+  },
+  hammock: {
+    exact: ["hammock"],
+    closeEnough: ["swing in a hammock", "lazy afternoons outside"],
+  },
+  kayak: {
+    exact: ["kayak", "kayaks", "kayaking"],
+    closeEnough: ["paddle on the lake", "paddling"],
+  },
+  bathtub: {
+    exact: ["bathtub", "bath tub", "soaking tub", "clawfoot tub", "bubble bath"],
+    closeEnough: ["long soak in the bath", "take a bath"],
+  },
+  "record-player": {
+    exact: ["record player", "turntable", "vinyl"],
+    closeEnough: ["spin records"],
+  },
+  "private-entrance": {
+    exact: ["private entrance", "separate entrance", "own entrance"],
+  },
+  dishwasher: {
+    exact: ["dishwasher"],
+  },
+  "high-chair": {
+    exact: ["high chair", "highchair"],
+    closeEnough: ["travelling with a toddler"],
+  },
   workspace: {
     exact: ["desk", "workspace", "home office"],
     closeEnough: ["remote work", "workation"],
