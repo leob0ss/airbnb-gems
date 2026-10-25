@@ -47,6 +47,8 @@ export const WORDS: Record<string, { exact?: string[]; closeEnough?: string[] }>
       "camp-style escape",
       "camp (Maine, Adirondacks)",
       "up north (Midwest)",
+      "wooden walls",
+      "wood-paneled interior",
       "Northwoods",
       "cottage country (Ontario)",
     ],
@@ -159,6 +161,16 @@ export const WORDS: Record<string, { exact?: string[]; closeEnough?: string[] }>
     exact: ["record player", "turntable", "vinyl"],
     closeEnough: ["spin records"],
   },
+  piano: {
+    exact: ["piano", "grand piano", "keyboard to play"],
+  },
+  "ping-pong": {
+    exact: ["ping pong", "ping-pong", "table tennis"],
+  },
+  "free-cancellation": {
+    exact: ["free cancellation", "fully refundable", "refundable"],
+    closeEnough: ["plans might change", "in case we need to cancel", "flexible booking"],
+  },
   "private-entrance": {
     exact: ["private entrance", "separate entrance", "own entrance"],
   },
@@ -225,6 +237,31 @@ export const WORDS: Record<string, { exact?: string[]; closeEnough?: string[] }>
   "lake-access": {
     exact: ["lake access"],
     closeEnough: ["near a lake", "swim in the lake", "kayak on the lake"],
+  },
+
+  beach: {
+    exact: ["near the beach", "close to the beach", "beach town", "walk to the beach"],
+    closeEnough: ["beach trip", "beach vacation"],
+  },
+  "amazing-views": {
+    exact: ["view", "views", "with a view", "amazing views", "scenic view", "mountain view", "mountain views", "ocean view", "lake view"],
+    closeEnough: ["scenic", "panoramic", "overlooking the valley", "wake up to the mountains"],
+  },
+  "top-of-the-world": {
+    exact: ["top of a mountain", "on top of a mountain", "mountaintop", "summit"],
+    closeEnough: ["as high in the mountains as possible", "very high on a mountain", "above the clouds"],
+  },
+  countryside: {
+    exact: ["countryside", "rural", "in the country"],
+    closeEnough: ["a lot of land", "large amount of land", "acreage", "lots of space around", "in nature", "surrounded by nature", "near nature"],
+  },
+  playground: {
+    exact: ["playground", "swing set", "play set", "jungle gym"],
+    closeEnough: ["somewhere for the kids to play outside"],
+  },
+  books: {
+    exact: ["books", "library", "bookshelves", "reading material"],
+    closeEnough: ["reading book or library home", "curl up with a book", "bookworm"],
   },
 
   omg: {

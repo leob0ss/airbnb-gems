@@ -40,7 +40,7 @@ function VibeTile({
   label,
   onClick,
 }: {
-  active: boolean;
+  active?: boolean;
   icon?: string;
   label: string;
   onClick: () => void;
@@ -528,6 +528,18 @@ export default function Home() {
                     />
                   );
                 })}
+                <VibeTile
+                  icon="/icons/other.svg"
+                  label="Other"
+                  onClick={() => {
+                    track("find_mode_changed", {
+                      from: "categories",
+                      to: "describe",
+                      source: "other_category",
+                    });
+                    setFindMode("describe");
+                  }}
+                />
               </div>
             )}
 

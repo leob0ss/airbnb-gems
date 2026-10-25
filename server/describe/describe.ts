@@ -23,6 +23,8 @@ export type Interpretation = {
   pets: boolean;
   priceMaxPerNight: number;
   minBedrooms: number;
+  minBeds: number;
+  minBathrooms: number;
   wishes: Wish[];
   summary: string;
 };
@@ -39,8 +41,12 @@ export type Wish = {
 /** Airbnb requires every category tag, so these would cancel out a mix of property types. */
 const BROAD_TAGS = new Set(["omg", "design"]);
 
+/** Tags already implied by another chosen tag; keeping both would halve results for nothing. */
+const IMPLIED_BY: Record<string, string> = { "amazing-views": "top-of-the-world" };
+
 export const chosenFilters = (r: Interpretation) => {
-  const keys = Array.from(new Set(r.wishes.flatMap((w) => w.matches.map((m) => m.filter))));
+  let keys = Array.from(new Set(r.wishes.flatMap((w) => w.matches.map((m) => m.filter))));
+  keys = keys.filter((k) => !(IMPLIED_BY[k] && keys.includes(IMPLIED_BY[k])));
   const propertyTypes = keys.filter((k) => CATALOG_BY_KEY.get(k)?.group === "property-type");
   return propertyTypes.length > 1 ? keys.filter((k) => !BROAD_TAGS.has(k)) : keys;
 };
@@ -54,7 +60,7 @@ const SCHEMA = {
   required: [
     "place", "checkin", "checkout", "flexibleLength", "flexibleMonths",
     "adults", "children", "pets", "priceMaxPerNight", "minBedrooms",
-    "wishes", "summary",
+    "minBeds", "minBathrooms", "wishes", "summary",
   ],
   properties: {
     place: { type: "string" },
@@ -67,6 +73,8 @@ const SCHEMA = {
     pets: { type: "boolean" },
     priceMaxPerNight: { type: "integer" },
     minBedrooms: { type: "integer" },
+    minBeds: { type: "integer" },
+    minBathrooms: { type: "integer" },
     wishes: {
       type: "array",
       items: {
@@ -116,6 +124,7 @@ Fields:
 - adults is the number of adults stated or implied (a couple or romantic trip means 2), otherwise 0. pets is true for dog-friendly or travelling with a pet.
 - priceMaxPerNight is USD per night, 0 for no limit. "Affordable", "cheap" or "budget" without a number means 150.
 - minBedrooms is 0 unless the traveller states a bedroom count; group size alone doesn't set it, since adults already ensures the place sleeps everyone. "Big house" without a number means 4; that is all it sets.
+- minBeds and minBathrooms are 0 unless the traveller states a count ("6 beds", "a bed for everyone" with a stated group size, "3 bathrooms").
 
 Wishes and filters:
 - wishes: split everything else the traveller wants into short phrases in their words. Skip anything a field above already covers (guests, pets, price, bedrooms, place, dates).
@@ -189,6 +198,8 @@ export function buildSearchUrl(r: Interpretation): string {
     qs.set("price_max", String(r.priceMaxPerNight * nights));
   }
   if (r.minBedrooms > 0) qs.set("min_bedrooms", String(r.minBedrooms));
+  if (r.minBeds > 0) qs.set("min_beds", String(r.minBeds));
+  if (r.minBathrooms > 0) qs.set("min_bathrooms", String(r.minBathrooms));
 
   for (const key of chosenFilters(r)) {
     for (const [name, value] of CATALOG_BY_KEY.get(key)?.params ?? []) {
@@ -225,6 +236,8 @@ export function searchEmail(
   const nights = Number(qs.get("price_filter_num_nights"));
   const price = qs.get("price_max") && `$${Number(qs.get("price_max")) / nights} per night`;
   const bedrooms = qs.get("min_bedrooms");
+  const beds = qs.get("min_beds");
+  const bathrooms = qs.get("min_bathrooms");
   const place = qs.get("query");
 
   const lines = [
@@ -235,6 +248,8 @@ export function searchEmail(
     guests.length ? `Guests: ${guests.join(", ")}` : "",
     price ? `Max price: ${price}` : "",
     bedrooms ? `Min bedrooms: ${bedrooms}` : "",
+    beds ? `Min beds: ${beds}` : "",
+    bathrooms ? `Min bathrooms: ${bathrooms}` : "",
     unmatched.length ? `Couldn't filter: ${unmatched.join(", ")}` : "",
     `Airbnb link: ${url}`,
     visitorId ? `Visitor: ${visitorId}` : "",

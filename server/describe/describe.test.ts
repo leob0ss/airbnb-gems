@@ -14,6 +14,8 @@ const base: Interpretation = {
   pets: false,
   priceMaxPerNight: 0,
   minBedrooms: 0,
+  minBeds: 0,
+  minBathrooms: 0,
   wishes: [],
   summary: "",
 };
@@ -84,6 +86,11 @@ describe("chosenFilters", () => {
     expect(chosenFilters(r)).toEqual(["train", "dome", "hot-tub"]);
   });
 
+  it("drops Amazing views when Top of the world already implies it", () => {
+    const r = { ...base, wishes: [wish("top-of-the-world"), wish("amazing-views")] };
+    expect(chosenFilters(r)).toEqual(["top-of-the-world"]);
+  });
+
   it("keeps OMG! and Design with a single property type", () => {
     const r = { ...base, wishes: [wish("castle"), wish("omg")] };
     expect(chosenFilters(r)).toEqual(["castle", "omg"]);
@@ -105,6 +112,8 @@ describe("searchEmail", () => {
       pets: true,
       priceMaxPerNight: 150,
       minBedrooms: 4,
+      minBeds: 6,
+      minBathrooms: 3,
       wishes: [{ phrase: "hot tub", matches: [{ filter: "hot-tub", word: "hot tub" }] }],
     });
     expect(content).toContain("Location: Oklahoma City, OK");
@@ -112,6 +121,8 @@ describe("searchEmail", () => {
     expect(content).toContain("Guests: 2 adults, pets");
     expect(content).toContain("Max price: $150 per night");
     expect(content).toContain("Min bedrooms: 4");
+    expect(content).toContain("Min beds: 6");
+    expect(content).toContain("Min bathrooms: 3");
     expect(content).toContain("Filters: Hot tub");
   });
 
