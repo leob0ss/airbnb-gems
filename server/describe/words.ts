@@ -264,8 +264,10 @@ export const WORDS: Record<string, { exact?: string[]; closeEnough?: string[] }>
     closeEnough: ["reading book or library home", "curl up with a book", "bookworm"],
   },
 
-  omg: {
+  unique: {
     exact: ["unique", "unique stays", "one of a kind", "unusual", "quirky"],
+  },
+  omg: {
     closeEnough: [
       "whimsical",
       "magical",

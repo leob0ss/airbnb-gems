@@ -47,8 +47,13 @@ const IMPLIED_BY: Record<string, string> = { "amazing-views": "top-of-the-world"
 export const chosenFilters = (r: Interpretation) => {
   let keys = Array.from(new Set(r.wishes.flatMap((w) => w.matches.map((m) => m.filter))));
   keys = keys.filter((k) => !(IMPLIED_BY[k] && keys.includes(IMPLIED_BY[k])));
-  const propertyTypes = keys.filter((k) => CATALOG_BY_KEY.get(k)?.group === "property-type");
-  return propertyTypes.length > 1 ? keys.filter((k) => !BROAD_TAGS.has(k)) : keys;
+  const isPropertyType = (k: string) => CATALOG_BY_KEY.get(k)?.group === "property-type";
+  // A named property type is more specific than the generic "unique" set.
+  if (keys.some((k) => isPropertyType(k) && k !== "unique")) keys = keys.filter((k) => k !== "unique");
+  const typeIds = keys.flatMap((k) =>
+    (CATALOG_BY_KEY.get(k)?.params ?? []).filter(([name]) => name === "property_type_id[]"),
+  );
+  return typeIds.length > 1 ? keys.filter((k) => !BROAD_TAGS.has(k)) : keys;
 };
 
 const unmatchedWishes = (r: Interpretation) =>

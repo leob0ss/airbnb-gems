@@ -95,6 +95,21 @@ describe("chosenFilters", () => {
     const r = { ...base, wishes: [wish("castle"), wish("omg")] };
     expect(chosenFilters(r)).toEqual(["castle", "omg"]);
   });
+
+  it("searches any of the unique property types and drops OMG! alongside them", () => {
+    const r = { ...base, wishes: [wish("unique", "omg")] };
+    expect(chosenFilters(r)).toEqual(["unique"]);
+    const qs = params({ wishes: r.wishes });
+    expect(qs.getAll("property_type_id[]").sort()).toEqual(
+      ["4", "11", "6", "5", "18", "17", "24", "23", "67", "8", "63"].sort(),
+    );
+    expect(qs.getAll("kg_and_tags[]")).toEqual([]);
+  });
+
+  it("prefers a named property type over the generic unique set", () => {
+    const r = { ...base, wishes: [wish("unique", "treehouse")] };
+    expect(chosenFilters(r)).toEqual(["treehouse"]);
+  });
 });
 
 describe("searchEmail", () => {

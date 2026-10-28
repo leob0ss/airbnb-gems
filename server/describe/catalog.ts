@@ -291,6 +291,20 @@ const BASE_CATALOG: CatalogFilter[] = [
   language("sgn", "Sign Language"),
 ];
 
+/** "Unique" means any of these; property types are ORed, unlike the tiny OMG! category. */
+const UNIQUE_KEYS = [
+  "cabin", "villa", "treehouse", "castle", "cave", "dome",
+  "hut", "earth-home", "tiny-home", "boat", "farm-stay",
+];
+
+BASE_CATALOG.push({
+  key: "unique",
+  label: "Unique stays",
+  group: "property-type",
+  hint: "any of cabin, villa, treehouse, castle, cave, dome, hut, earth home, tiny home, boat or farm stay",
+  params: BASE_CATALOG.filter((f) => UNIQUE_KEYS.includes(f.key)).flatMap((f) => f.params),
+});
+
 export const CATALOG: CatalogFilter[] = BASE_CATALOG.map((f) => ({ ...f, ...WORDS[f.key] }));
 
 export const CATALOG_BY_KEY = new Map(CATALOG.map((f) => [f.key, f]));
