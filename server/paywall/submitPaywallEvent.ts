@@ -47,24 +47,33 @@ export async function submitPaywallEvent(body: unknown): Promise<PaywallEventRes
   const parsed = parsePaywallInput(body);
   if ("success" in parsed) return parsed;
 
-  if (!isPaywallDbConfigured()) {
-    return {
-      success: false,
-      error: "Paywall tracking is not configured (missing POSTGRES_URL).",
-    };
-  }
-
-  const id = await insertPaywallEvent(parsed.event, parsed.visitorId);
-
+  // Email first, like the Describe search email: it must not depend on the
+  // database being reachable.
   if (parsed.event === "paywall_paid") {
     const notification = EVENT_NOTIFICATIONS[parsed.event];
     const visitorLine = parsed.visitorId
       ? `\n\nVisitor: ${parsed.visitorId}`
       : "";
-    await notifyOwner({
-      title: notification.title,
-      content: `${notification.content}\n\nTime: ${formatPacificTimestamp()}${visitorLine}`,
-    });
+    try {
+      await notifyOwner({
+        title: notification.title,
+        content: `${notification.content}\n\nTime: ${formatPacificTimestamp()}${visitorLine}`,
+      });
+    } catch (error) {
+      console.error("[Paywall] Owner email failed:", error);
+    }
+  }
+
+  // Logging the event is best effort; a database problem is logged, not surfaced.
+  let id = 0;
+  if (!isPaywallDbConfigured()) {
+    console.warn("[Paywall] Event not saved: POSTGRES_URL is not configured.");
+  } else {
+    try {
+      id = await insertPaywallEvent(parsed.event, parsed.visitorId);
+    } catch (error) {
+      console.error("[Paywall] Event not saved:", error);
+    }
   }
 
   return { success: true, id };

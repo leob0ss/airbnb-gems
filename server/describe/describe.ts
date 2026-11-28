@@ -1,6 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { ENV } from "../_core/env.js";
-import { notifyOwner } from "../_core/notification.js";
 import { captureServerEvent } from "../_core/posthog.js";
 import { CATALOG, CATALOG_BY_KEY, CATALOG_KEYS, type CatalogFilter } from "./catalog.js";
 
@@ -292,7 +291,6 @@ export async function handleDescribeRequest(request: Request): Promise<Response>
         .join(" | "),
       url,
     });
-    await notifyOwner(searchEmail(query, result, url, visitorId));
     return Response.json({ success: true, url });
   } catch (error) {
     console.error("[Describe] failed:", error);
