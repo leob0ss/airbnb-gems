@@ -1,4 +1,5 @@
 import { identifyVisitor, track } from "@/lib/analytics";
+import { useSearchPaywall } from "@/hooks/useSearchPaywall";
 import { submitInBackground } from "@/lib/filterRequest";
 import { openUrlAfterSearch } from "@/lib/openListingUrl";
 import { getVisitorId } from "@/lib/visitorId";
@@ -286,6 +287,7 @@ export function DescribePreview() {
   const [interestOpen, setInterestOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [opening, setOpening] = useState(false);
+  const { gate, paywall } = useSearchPaywall("describe");
   const busy = searching || opening;
   const buttonLabel = opening ? "Opening Airbnb…" : searching ? "Thinking…" : null;
   const rotating = !query && !focused;
@@ -319,6 +321,10 @@ export function DescribePreview() {
     });
     if (!q || busy) return;
 
+    gate(() => void runSearch(q));
+  }
+
+  async function runSearch(q: string) {
     setSearching(true);
     let url: string;
     try {
@@ -421,6 +427,8 @@ export function DescribePreview() {
           )}
         </motion.button>
       </form>
+
+      {paywall}
 
       {interestOpen && (
         <FeatureInterestModal

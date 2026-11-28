@@ -15,7 +15,7 @@ const EVENT_NOTIFICATIONS: Record<
   paywall_paid: {
     title: "Paywall: paid",
     content:
-      "Someone clicked Unlock for $9.99 (preview — no real payment yet).",
+      "Someone clicked Get lifetime access for $4.99 (preview — no real payment yet).",
   },
 };
 

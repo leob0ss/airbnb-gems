@@ -9,20 +9,16 @@ interface PaywallModalProps {
 
 const BENEFITS = [
   {
-    title: "Unlock 20+ filters",
+    title: "Unlimited searches",
+    detail: "Search as many times as you like, no limits",
+  },
+  {
+    title: "Unlock 15+ filters",
     detail: "Cabin, cave, farm, boat... all original Airbnb filters",
   },
   {
-    title: "2,000+ hand-picked stays",
-    detail: "Curated unique places across the U.S.",
-  },
-  {
-    title: "New stays added regularly",
-    detail: "Fresh finds without digging through Airbnb",
-  },
-  {
-    title: "Lifetime access",
-    detail: "One payment — current and future listings forever",
+    title: "Support this project",
+    detail: "Helps cover hosting and AI token costs",
   },
 ] as const;
 
@@ -91,11 +87,11 @@ export default function PaywallModal({
               <Check className="h-6 w-6 text-[#FF385C]" strokeWidth={2.5} />
             </div>
             <h2 className="text-xl font-bold text-foreground mb-2 text-center">
-              You're in — for this preview
+              You're in
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed mb-6 text-center">
               Payments aren't live yet. We've noted your interest and unlocked
-              the rest of the listings for this session.
+              unlimited searches.
             </p>
             <button
               onClick={handleClose}
@@ -108,14 +104,14 @@ export default function PaywallModal({
           <>
             <div className="bg-gradient-to-b from-[#FFF0F3] to-background px-8 pt-8 pb-5">
               <p className="text-xs font-semibold uppercase tracking-widest text-[#FF385C] mb-3">
-                Airbnb Gems
+                Out of free searches
               </p>
               <h2 className="text-2xl font-bold text-foreground tracking-tight leading-snug mb-2">
-                Unlock the full collection
+                Get unlimited searches
               </h2>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Hand-scouted unique stays — so you skip the endless scroll and
-                book a place worth remembering.
+                Better filters for finding unique Airbnb stays — so you skip
+                the endless scroll and book a place worth remembering.
               </p>
             </div>
 
@@ -141,17 +137,12 @@ export default function PaywallModal({
                 ))}
               </ul>
 
-              <p className="text-center text-sm text-foreground mb-4">
-                <span className="font-bold text-lg">$9.99</span>
-                <span className="text-muted-foreground"> one-time</span>
-              </p>
-
               <button
                 onClick={handleUnlock}
                 disabled={isSubmitting}
                 className="w-full py-3.5 rounded-xl text-sm font-semibold text-white bg-[#FF385C] hover:bg-[#E31C5F] disabled:opacity-50 transition-colors mb-2 shadow-sm shadow-[#FF385C]/25"
               >
-                {isSubmitting ? "…" : "Unlock for $9.99"}
+                {isSubmitting ? "…" : "Get lifetime access for $4.99"}
               </button>
               <button
                 onClick={handleClose}

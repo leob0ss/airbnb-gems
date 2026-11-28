@@ -24,3 +24,47 @@ export function markPaywallUnlocked(): void {
 export function shouldShowPaywall(): boolean {
   return !isPaywallUnlocked() && getListingClickCount() >= FREE_LISTING_CLICKS;
 }
+
+/** The Nth search (Describe or category) is the first one behind the paywall. */
+export const PAYWALL_SEARCH_NUMBER = 3;
+
+// localStorage (not sessionStorage) so closing the tab or coming back
+// tomorrow doesn't reset the count.
+const SEARCHES_KEY = "ag_search_attempts";
+const SEARCH_UNLOCKED_KEY = "ag_search_paywall_unlocked";
+
+export function getSearchAttemptCount(): number {
+  return parseInt(localStorage.getItem(SEARCHES_KEY) ?? "0", 10) || 0;
+}
+
+export function isSearchPaywallUnlocked(): boolean {
+  try {
+    return localStorage.getItem(SEARCH_UNLOCKED_KEY) === "1";
+  } catch {
+    return true;
+  }
+}
+
+export function markSearchPaywallUnlocked(): void {
+  try {
+    localStorage.setItem(SEARCH_UNLOCKED_KEY, "1");
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+/**
+ * Count a search attempt and say whether it may go through. Searches before
+ * the paywall number are free; from then on every attempt is blocked until
+ * the visitor clicks "pay" (which unlocks searching for good).
+ */
+export function registerSearchAttempt(): boolean {
+  try {
+    if (isSearchPaywallUnlocked()) return true;
+    const next = getSearchAttemptCount() + 1;
+    localStorage.setItem(SEARCHES_KEY, String(next));
+    return next < PAYWALL_SEARCH_NUMBER;
+  } catch {
+    return true; // storage unavailable: never block
+  }
+}

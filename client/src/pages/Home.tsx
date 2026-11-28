@@ -1,4 +1,6 @@
 import BrandMark from "@/components/BrandMark";
+import { useSearchPaywall } from "@/hooks/useSearchPaywall";
+import { openUrlAfterSearch } from "@/lib/openListingUrl";
 import {
   DescribePreview,
   FindModeTabs,
@@ -18,13 +20,14 @@ import {
   savePreviousSearch,
 } from "@/lib/searchHistory";
 import { ALL_VIBES, vibeKey } from "@/lib/vibes";
-import { differenceInCalendarDays, format, isBefore, parseISO, startOfDay } from "date-fns";
 import {
-  ChevronDown,
-  ChevronLeft,
-  MapPin,
-  Search,
-} from "lucide-react";
+  differenceInCalendarDays,
+  format,
+  isBefore,
+  parseISO,
+  startOfDay,
+} from "date-fns";
+import { ChevronDown, ChevronLeft, MapPin, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { DayPicker } from "react-day-picker";
@@ -264,14 +267,13 @@ export default function Home() {
   const [range, setRange] = useState<DateRange | undefined>();
   const [guests, setGuests] = useState("");
   const [findMode, setFindMode] = useState<FindMode>("categories");
+  const { gate, paywall } = useSearchPaywall("category");
 
   const selectedCount = selected.size;
   const canContinue = selectedCount > 0;
 
   const searchUrl = useMemo(() => {
-    const checkin = range?.from
-      ? format(range.from, "yyyy-MM-dd")
-      : undefined;
+    const checkin = range?.from ? format(range.from, "yyyy-MM-dd") : undefined;
     const checkout = range?.to ? format(range.to, "yyyy-MM-dd") : undefined;
     const adults = guests ? Number(guests) : undefined;
     return buildAirbnbSearchUrl({
@@ -292,9 +294,7 @@ export default function Home() {
   }
 
   function persistCurrentSearch() {
-    const checkin = range?.from
-      ? format(range.from, "yyyy-MM-dd")
-      : undefined;
+    const checkin = range?.from ? format(range.from, "yyyy-MM-dd") : undefined;
     const checkout = range?.to ? format(range.to, "yyyy-MM-dd") : undefined;
     const adults = guests ? Number(guests) : undefined;
     savePreviousSearch({
@@ -419,52 +419,57 @@ export default function Home() {
               href={searchUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => {
-                persistCurrentSearch();
-                const categories = labelsForVibeKeys(Array.from(selected));
-                const checkin = range?.from
-                  ? format(range.from, "yyyy-MM-dd")
-                  : undefined;
-                const checkout = range?.to
-                  ? format(range.to, "yyyy-MM-dd")
-                  : undefined;
-                const adults = guests ? Number(guests) : undefined;
-                const tripNights =
-                  range?.from && range?.to
-                    ? differenceInCalendarDays(range.to, range.from)
+              onClick={(e) => {
+                const allowed = gate((deferred) => {
+                  persistCurrentSearch();
+                  const categories = labelsForVibeKeys(Array.from(selected));
+                  const checkin = range?.from
+                    ? format(range.from, "yyyy-MM-dd")
                     : undefined;
-                track("airbnb_search_opened", {
-                  categories,
-                  category_count: categories.length,
-                  place: place.trim() || undefined,
-                  has_place: Boolean(place.trim()),
-                  has_dates: Boolean(range?.from && range?.to),
-                  checkin,
-                  checkout,
-                  trip_nights:
-                    tripNights != null && tripNights > 0
-                      ? tripNights
-                      : undefined,
-                  guests:
-                    Number.isFinite(adults) && adults! > 0
-                      ? adults
-                      : undefined,
-                });
-                try {
-                  sessionStorage.setItem(PENDING_RESET_KEY, "1");
-                } catch {
-                  /* private mode */
-                }
-                // New tab keeps this page open — reset immediately.
-                // Same-tab / bfcache return is handled via pageshow + PENDING_RESET_KEY.
-                window.setTimeout(() => {
-                  resetToHomepage();
+                  const checkout = range?.to
+                    ? format(range.to, "yyyy-MM-dd")
+                    : undefined;
+                  const adults = guests ? Number(guests) : undefined;
+                  const tripNights =
+                    range?.from && range?.to
+                      ? differenceInCalendarDays(range.to, range.from)
+                      : undefined;
+                  track("airbnb_search_opened", {
+                    categories,
+                    category_count: categories.length,
+                    place: place.trim() || undefined,
+                    has_place: Boolean(place.trim()),
+                    has_dates: Boolean(range?.from && range?.to),
+                    checkin,
+                    checkout,
+                    trip_nights:
+                      tripNights != null && tripNights > 0
+                        ? tripNights
+                        : undefined,
+                    guests:
+                      Number.isFinite(adults) && adults! > 0
+                        ? adults
+                        : undefined,
+                  });
                   try {
-                    sessionStorage.removeItem(PENDING_RESET_KEY);
+                    sessionStorage.setItem(PENDING_RESET_KEY, "1");
                   } catch {
                     /* private mode */
                   }
-                }, 0);
+                  // New tab keeps this page open — reset immediately.
+                  // Same-tab / bfcache return is handled via pageshow + PENDING_RESET_KEY.
+                  window.setTimeout(() => {
+                    resetToHomepage();
+                    try {
+                      sessionStorage.removeItem(PENDING_RESET_KEY);
+                    } catch {
+                      /* private mode */
+                    }
+                  }, 0);
+                  // Paywalled search: the native link click was cancelled, so open it now.
+                  if (deferred) openUrlAfterSearch(searchUrl);
+                });
+                if (!allowed) e.preventDefault();
               }}
               className="flex h-12 items-center justify-center gap-2 rounded-lg bg-[#FF385C] text-[16px] font-medium text-white transition-colors duration-200 hover:bg-[#E31C5F]"
             >
@@ -476,6 +481,7 @@ export default function Home() {
             </p>
           </div>
         </div>
+        {paywall}
       </div>
     );
   }
@@ -579,6 +585,7 @@ export default function Home() {
           </div>
         </div>
       )}
+      {paywall}
     </div>
   );
 }
