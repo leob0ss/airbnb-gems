@@ -102,8 +102,12 @@ export async function migrateSubmittedAtToPacific(
 export function formatPacificTimestamp(date = new Date()): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone: PACIFIC_TIMEZONE,
-    dateStyle: "medium",
-    timeStyle: "short",
+    // Explicit fields: newer Node rejects dateStyle/timeStyle + timeZoneName.
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
     timeZoneName: "short",
   }).format(date);
 }
