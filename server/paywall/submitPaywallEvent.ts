@@ -1,9 +1,10 @@
 import { insertPaywallEvent, isPaywallDbConfigured } from "./db.js";
+import { ENV } from "../_core/env.js";
 import { notifyOwner } from "../_core/notification.js";
 import { formatPacificTimestamp } from "../_core/pacificTime.js";
 
 export type PaywallEventResult =
-  | { success: true; id: number }
+  | { success: true; id: number; email: "sent" | "failed" | "not_configured" | "n/a" }
   | { success: false; error: string };
 
 const ALLOWED_EVENTS = new Set(["paywall_paid", "paywall_rejected"]);
@@ -49,17 +50,23 @@ export async function submitPaywallEvent(body: unknown): Promise<PaywallEventRes
 
   // Email first, like the Describe search email: it must not depend on the
   // database being reachable.
+  let email: "sent" | "failed" | "not_configured" | "n/a" = "n/a";
   if (parsed.event === "paywall_paid") {
     const notification = EVENT_NOTIFICATIONS[parsed.event];
     const visitorLine = parsed.visitorId
       ? `\n\nVisitor: ${parsed.visitorId}`
       : "";
+    if (!ENV.resendApiKey || !ENV.notifyEmail) {
+      email = "not_configured";
+    }
     try {
-      await notifyOwner({
+      const ok = await notifyOwner({
         title: notification.title,
         content: `${notification.content}\n\nTime: ${formatPacificTimestamp()}${visitorLine}`,
       });
+      if (email !== "not_configured") email = ok ? "sent" : "failed";
     } catch (error) {
+      email = "failed";
       console.error("[Paywall] Owner email failed:", error);
     }
   }
@@ -76,5 +83,5 @@ export async function submitPaywallEvent(body: unknown): Promise<PaywallEventRes
     }
   }
 
-  return { success: true, id };
+  return { success: true, id, email };
 }

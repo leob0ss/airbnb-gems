@@ -13,7 +13,7 @@ export async function handlePaywallRequest(request: Request): Promise<Response> 
       return Response.json(result, { status: 400 });
     }
 
-    return Response.json({ success: true });
+    return Response.json({ success: true, email: result.email });
   } catch (error) {
     console.error("[Paywall] Submit failed:", error);
     return Response.json(
