@@ -9,7 +9,7 @@ We don't host bookings; searches and listing cards open official Airbnb pages.
 
 ## Homepage
 
-The default **Categories** tab is a curated tile grid. Pick one or more, add a place and dates if you want, and we open the matching Airbnb search.
+The default **Categories** tab is a curated tile grid. Pick one category, add a place and dates if you want, and we open the matching Airbnb search.
 
 Current tiles:
 

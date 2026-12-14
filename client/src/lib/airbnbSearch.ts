@@ -128,10 +128,9 @@ export async function searchPlaces(
   });
 }
 
+/** Select at most one vibe: click again to clear, or pick another to replace. */
 export function toggleVibeKey(keys: Set<string>, vibe: Vibe): Set<string> {
-  const next = new Set(keys);
   const k = vibeKey(vibe);
-  if (next.has(k)) next.delete(k);
-  else next.add(k);
-  return next;
+  if (keys.has(k)) return new Set();
+  return new Set([k]);
 }

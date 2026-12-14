@@ -3,7 +3,9 @@ import {
   DEFAULT_PRICE_FILTER_NIGHTS,
   buildAirbnbSearchUrl,
   priceFilterNights,
+  toggleVibeKey,
 } from "./airbnbSearch";
+import { PROPERTY_VIBES } from "./vibes";
 
 describe("priceFilterNights", () => {
   it("uses trip length when dates are set", () => {
@@ -49,6 +51,23 @@ describe("buildAirbnbSearchUrl boat / houseboat merge", () => {
     expect(qs.getAll("property_type_id[]")).toEqual(["8", "64"]);
     expect(qs.getAll("kg_or_tags[]")).toEqual([]);
     expect(qs.getAll("kg_and_tags[]")).toEqual([]);
+  });
+});
+
+describe("toggleVibeKey", () => {
+  const cabin = PROPERTY_VIBES.find((v) => v.label === "Cabin")!;
+  const villa = PROPERTY_VIBES.find((v) => v.label === "Villa")!;
+
+  it("selects a category when none are selected", () => {
+    expect([...toggleVibeKey(new Set(), cabin)]).toEqual(["p:4"]);
+  });
+
+  it("clears the same category when clicked again", () => {
+    expect([...toggleVibeKey(new Set(["p:4"]), cabin)]).toEqual([]);
+  });
+
+  it("replaces an existing selection instead of adding a second", () => {
+    expect([...toggleVibeKey(new Set(["p:4"]), villa)]).toEqual(["p:11"]);
   });
 });
 
