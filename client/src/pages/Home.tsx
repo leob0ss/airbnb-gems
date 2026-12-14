@@ -556,10 +556,17 @@ export default function Home() {
 
       {findMode === "categories" && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 backdrop-blur-sm">
-          <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-6 py-4">
-            <p className="text-[14px] text-muted-foreground">
-              {canContinue ? "1 category selected" : "Pick a category to begin"}
-            </p>
+          <div
+            className={[
+              "mx-auto flex max-w-3xl items-center gap-4 px-6 py-4",
+              canContinue ? "justify-end" : "justify-between",
+            ].join(" ")}
+          >
+            {!canContinue && (
+              <p className="text-[14px] text-muted-foreground">
+                Pick a category to begin
+              </p>
+            )}
             <button
               type="button"
               disabled={!canContinue}
