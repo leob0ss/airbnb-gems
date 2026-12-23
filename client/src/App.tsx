@@ -1,6 +1,7 @@
 import { Analytics } from "@vercel/analytics/react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import CheckoutReturn from "@/components/CheckoutReturn";
 import NotFound from "@/pages/NotFound";
 import Home from "@/pages/Home";
 import HomeV1 from "@/pages/HomeV1";
@@ -26,6 +27,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <Router />
+          <CheckoutReturn />
           <Analytics />
         </TooltipProvider>
       </ThemeProvider>

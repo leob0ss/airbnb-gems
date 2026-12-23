@@ -1,6 +1,5 @@
 import BrandMark from "@/components/BrandMark";
 import { useSearchPaywall } from "@/hooks/useSearchPaywall";
-import { openUrlAfterSearch } from "@/lib/openListingUrl";
 import {
   DescribePreview,
   FindModeTabs,
@@ -420,7 +419,7 @@ export default function Home() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => {
-                const allowed = gate((deferred) => {
+                const allowed = gate(() => {
                   persistCurrentSearch();
                   const categories = labelsForVibeKeys(Array.from(selected));
                   const checkin = range?.from
@@ -466,8 +465,6 @@ export default function Home() {
                       /* private mode */
                     }
                   }, 0);
-                  // Paywalled search: the native link click was cancelled, so open it now.
-                  if (deferred) openUrlAfterSearch(searchUrl);
                 });
                 if (!allowed) e.preventDefault();
               }}

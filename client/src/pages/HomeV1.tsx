@@ -9,7 +9,6 @@ import { track } from "@/lib/analytics";
 import {
   incrementListingClickCount,
   isPaywallUnlocked,
-  markPaywallUnlocked,
   shouldShowPaywall,
 } from "@/lib/listingAccess";
 import { openListingUrl } from "@/lib/openListingUrl";
@@ -464,11 +463,6 @@ export default function Home() {
     [openPaywall, activeCategory, filters.state],
   );
 
-  const handlePaywallUnlock = useCallback(() => {
-    markPaywallUnlocked();
-    track("paywall_unlocked", { trigger: paywallTrigger });
-  }, [paywallTrigger]);
-
   const handlePaywallClose = useCallback(() => {
     const openMissingFilter =
       isPaywallUnlocked() && pendingAfterUnlock === "missingFilter";
@@ -921,11 +915,7 @@ export default function Home() {
       )}
 
       {showPaywall && (
-        <PaywallModal
-          visitorId={visitorId}
-          onClose={handlePaywallClose}
-          onUnlock={handlePaywallUnlock}
-        />
+        <PaywallModal visitorId={visitorId} onClose={handlePaywallClose} />
       )}
     </div>
   );

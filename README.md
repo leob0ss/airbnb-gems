@@ -49,6 +49,7 @@ pnpm dev
 3. **Resend** env vars: `NOTIFY_EMAIL`, `RESEND_API_KEY`, optional `RESEND_FROM`.
 4. Optional: `VITE_GOOGLE_MAPS_API_KEY` for the desktop map view.
 5. Optional: `VITE_POSTHOG_PROJECT_TOKEN` (+ `VITE_POSTHOG_HOST`) for product analytics. The same token is reused by `/api/filter-request` for server-side capture (`POSTHOG_PROJECT_API_KEY` / `POSTHOG_HOST` override if you want a separate server key). Visitors are identified by the same `visitor_id` stored in the browser, so Person → Activity in PostHog shows their event stream. Email is attached via `identify`, not as a regular event property.
+6. Paywall: set `VITE_STRIPE_PAYMENT_LINK` to the Stripe Payment Link (`https://buy.stripe.com/…`). On the Payment Link, set **After the payment** to redirect to `https://airbnb-gems.vercel.app/?session_id={CHECKOUT_SESSION_ID}`. Redeploy after changing the env var. The third search (and `/v1` after 8 listing clicks) opens Stripe; returning with that session id unlocks lifetime access in the browser.
 
 ## Analytics events
 
@@ -66,6 +67,7 @@ Autocapture is off. Pageviews are on. Custom events for the homepage:
 | `feature_waitlist` | Client-side waitlist signup |
 | `filter_requested` / `filter_request_failed` | Missing-feature / filter dialog submit (the dialog closes immediately; the save runs in the background) |
 | `feature_waitlist_saved` / `filter_request_saved` | Server confirmation after Neon write |
+| `paywall_shown` / `_dismissed` / `_checkout_started` / `_paid` / `_unlocked` | Paywall lifecycle. `_paid` fires when the visitor returns from Stripe Checkout. |
 
 ## Updating listings
 
