@@ -2,33 +2,30 @@ import PaywallModal from "@/components/PaywallModal";
 import { track } from "@/lib/analytics";
 import {
   isSearchPaywallUnlocked,
-  markSearchPaywallUnlocked,
   registerSearchAttempt,
 } from "@/lib/listingAccess";
 import { getVisitorId } from "@/lib/visitorId";
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 
 /**
- * Fake paywall on searches. Wrap a search in `gate(run)`: free searches run
- * immediately; once the limit is hit, the paywall opens instead. Clicking pay
- * unlocks the session and runs the blocked search when the dialog closes.
- * Dismissing it drops the search, and the next attempt shows the dialog again.
+ * Paywall on searches. Wrap a search in `gate(run)`: free searches run
+ * immediately; once the limit is hit, the paywall opens instead. Paying
+ * happens on Stripe; access unlocks when the visitor returns from checkout.
+ * Dismissing the dialog drops the search, and the next attempt shows it again.
  */
 export function useSearchPaywall(source: "describe" | "category"): {
   /** Returns true when the search may proceed right now (no paywall). */
-  gate: (run: (deferred: boolean) => void) => boolean;
+  gate: (run: () => void) => boolean;
   paywall: ReactNode;
 } {
   const [open, setOpen] = useState(false);
-  const pending = useRef<((deferred: boolean) => void) | null>(null);
 
   const gate = useCallback(
-    (run: (deferred: boolean) => void) => {
+    (run: () => void) => {
       if (registerSearchAttempt()) {
-        run(false);
+        run();
         return true;
       }
-      pending.current = run;
       setOpen(true);
       track("paywall_shown", { trigger: "search_limit", source });
       return false;
@@ -36,28 +33,15 @@ export function useSearchPaywall(source: "describe" | "category"): {
     [source],
   );
 
-  const handleUnlock = useCallback(() => {
-    markSearchPaywallUnlocked();
-    track("paywall_unlocked", { trigger: "search_limit", source });
-  }, [source]);
-
   const handleClose = useCallback(() => {
-    const run = pending.current;
-    pending.current = null;
     setOpen(false);
-    if (isSearchPaywallUnlocked()) {
-      run?.(true);
-    } else {
+    if (!isSearchPaywallUnlocked()) {
       track("paywall_dismissed", { trigger: "search_limit", source });
     }
   }, [source]);
 
   const paywall = open ? (
-    <PaywallModal
-      visitorId={getVisitorId()}
-      onClose={handleClose}
-      onUnlock={handleUnlock}
-    />
+    <PaywallModal visitorId={getVisitorId()} onClose={handleClose} />
   ) : null;
 
   return { gate, paywall };

@@ -8,6 +8,7 @@ export type PaywallEventResult =
   | { success: false; error: string };
 
 const ALLOWED_EVENTS = new Set(["paywall_paid", "paywall_rejected"]);
+const SESSION_ID_RE = /^cs_(?:live|test)_[A-Za-z0-9]+$/;
 
 const EVENT_NOTIFICATIONS: Record<
   string,
@@ -16,18 +17,20 @@ const EVENT_NOTIFICATIONS: Record<
   paywall_paid: {
     title: "Paywall: paid",
     content:
-      "Someone clicked Get lifetime access for $4.99 (preview — no real payment yet).",
+      "Someone returned from Stripe Checkout after buying lifetime access for $4.99.",
   },
 };
 
 export function parsePaywallInput(
   body: unknown
-): PaywallEventResult | { event: string; visitorId: string | null } {
+):
+  | PaywallEventResult
+  | { event: string; visitorId: string | null; sessionId: string | null } {
   if (!body || typeof body !== "object") {
     return { success: false, error: "Invalid request body." };
   }
 
-  const { event, visitorId } = body as Record<string, unknown>;
+  const { event, visitorId, sessionId } = body as Record<string, unknown>;
 
   if (typeof event !== "string" || !ALLOWED_EVENTS.has(event)) {
     return { success: false, error: "Invalid event." };
@@ -41,7 +44,19 @@ export function parsePaywallInput(
     normalizedVisitorId = visitorId;
   }
 
-  return { event, visitorId: normalizedVisitorId };
+  let normalizedSessionId: string | null = null;
+  if (sessionId != null && sessionId !== "") {
+    if (typeof sessionId !== "string" || !SESSION_ID_RE.test(sessionId)) {
+      return { success: false, error: "Invalid checkout session." };
+    }
+    normalizedSessionId = sessionId;
+  }
+
+  return {
+    event,
+    visitorId: normalizedVisitorId,
+    sessionId: normalizedSessionId,
+  };
 }
 
 export async function submitPaywallEvent(body: unknown): Promise<PaywallEventResult> {
@@ -56,13 +71,16 @@ export async function submitPaywallEvent(body: unknown): Promise<PaywallEventRes
     const visitorLine = parsed.visitorId
       ? `\n\nVisitor: ${parsed.visitorId}`
       : "";
+    const sessionLine = parsed.sessionId
+      ? `\nCheckout session: ${parsed.sessionId}`
+      : "";
     if (!ENV.resendApiKey || !ENV.notifyEmail) {
       email = "not_configured";
     }
     try {
       const ok = await notifyOwner({
         title: notification.title,
-        content: `${notification.content}\n\nTime: ${formatPacificTimestamp()}${visitorLine}`,
+        content: `${notification.content}\n\nTime: ${formatPacificTimestamp()}${visitorLine}${sessionLine}`,
       });
       if (email !== "not_configured") email = ok ? "sent" : "failed";
     } catch (error) {

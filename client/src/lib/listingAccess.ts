@@ -1,7 +1,10 @@
 export const FREE_LISTING_CLICKS = 8;
 
 const CLICKS_KEY = "ag_listing_clicks";
-const UNLOCKED_KEY = "ag_paywall_unlocked";
+// Paid keys are separate from the old fake-paywall flags so visitors who
+// clicked through the preview do not keep lifetime access.
+const UNLOCKED_KEY = "ag_paywall_paid";
+const LEGACY_UNLOCKED_KEY = "ag_paywall_unlocked";
 
 export function getListingClickCount(): number {
   return parseInt(sessionStorage.getItem(CLICKS_KEY) ?? "0", 10) || 0;
@@ -19,6 +22,11 @@ export function isPaywallUnlocked(): boolean {
 
 export function markPaywallUnlocked(): void {
   sessionStorage.setItem(UNLOCKED_KEY, "1");
+  try {
+    sessionStorage.removeItem(LEGACY_UNLOCKED_KEY);
+  } catch {
+    /* storage unavailable */
+  }
 }
 
 export function shouldShowPaywall(): boolean {
@@ -31,7 +39,8 @@ export const PAYWALL_SEARCH_NUMBER = 3;
 // localStorage (not sessionStorage) so closing the tab or coming back
 // tomorrow doesn't reset the count.
 const SEARCHES_KEY = "ag_search_attempts";
-const SEARCH_UNLOCKED_KEY = "ag_search_paywall_unlocked";
+const SEARCH_UNLOCKED_KEY = "ag_search_paywall_paid";
+const LEGACY_SEARCH_UNLOCKED_KEY = "ag_search_paywall_unlocked";
 
 export function getSearchAttemptCount(): number {
   return parseInt(localStorage.getItem(SEARCHES_KEY) ?? "0", 10) || 0;
@@ -48,15 +57,26 @@ export function isSearchPaywallUnlocked(): boolean {
 export function markSearchPaywallUnlocked(): void {
   try {
     localStorage.setItem(SEARCH_UNLOCKED_KEY, "1");
+    localStorage.removeItem(LEGACY_SEARCH_UNLOCKED_KEY);
   } catch {
     /* storage unavailable */
+  }
+}
+
+/** Lifetime access unlocks both the search paywall and the /v1 listing paywall. */
+export function markLifetimeAccess(): void {
+  markSearchPaywallUnlocked();
+  try {
+    markPaywallUnlocked();
+  } catch {
+    /* sessionStorage unavailable */
   }
 }
 
 /**
  * Count a search attempt and say whether it may go through. Searches before
  * the paywall number are free; from then on every attempt is blocked until
- * the visitor clicks "pay" (which unlocks searching for good).
+ * the visitor pays (which unlocks searching for good).
  */
 export function registerSearchAttempt(): boolean {
   try {
