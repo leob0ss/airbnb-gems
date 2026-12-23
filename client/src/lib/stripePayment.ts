@@ -1,6 +1,10 @@
 const PENDING_KEY = "ag_stripe_checkout_pending";
 const PROCESSED_SESSION_KEY = "ag_stripe_session_processed";
 
+/** Public live Payment Link for Airbnb Gems lifetime access. */
+export const STRIPE_PAYMENT_LINK =
+  "https://buy.stripe.com/4gMfZgcjtewz4e95MzafS01";
+
 /** Stripe Checkout Session ids look like cs_live_… or cs_test_…. */
 const SESSION_ID_RE = /^cs_(?:live|test)_[A-Za-z0-9]+$/;
 
@@ -20,8 +24,10 @@ export function parseStripePaymentLink(
 }
 
 export function getStripePaymentLink(): string | null {
-  return parseStripePaymentLink(
-    import.meta.env.VITE_STRIPE_PAYMENT_LINK as string | undefined,
+  return (
+    parseStripePaymentLink(
+      import.meta.env.VITE_STRIPE_PAYMENT_LINK as string | undefined,
+    ) ?? parseStripePaymentLink(STRIPE_PAYMENT_LINK)
   );
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  STRIPE_PAYMENT_LINK,
   buildStripeCheckoutUrl,
   parseStripePaymentLink,
   readCheckoutSessionId,
@@ -40,6 +41,16 @@ describe("buildStripeCheckoutUrl", () => {
 
   it("returns null when no payment link is configured", () => {
     expect(buildStripeCheckoutUrl("swift-otter-4821", null)).toBeNull();
+  });
+
+  it("uses the live Airbnb Gems Payment Link by default", () => {
+    const url = buildStripeCheckoutUrl("swift-otter-4821");
+    expect(url).toBeTruthy();
+    const parsed = new URL(url!);
+    expect(parsed.origin + parsed.pathname).toBe(STRIPE_PAYMENT_LINK);
+    expect(parsed.searchParams.get("client_reference_id")).toBe(
+      "swift-otter-4821",
+    );
   });
 });
 
