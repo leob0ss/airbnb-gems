@@ -7,6 +7,8 @@ describe("parsePaywallInput", () => {
       event: "paywall_paid",
       visitorId: "abc",
       sessionId: null,
+      insertId: null,
+      unlockedInsertId: null,
     });
   });
 
@@ -16,11 +18,31 @@ describe("parsePaywallInput", () => {
         event: "paywall_paid",
         visitorId: "abc",
         sessionId: "cs_test_a1B2c3",
+        insertId: "paywall_paid:cs_test_a1B2c3",
+        unlockedInsertId: "paywall_unlocked:cs_test_a1B2c3",
       }),
     ).toEqual({
       event: "paywall_paid",
       visitorId: "abc",
       sessionId: "cs_test_a1B2c3",
+      insertId: "paywall_paid:cs_test_a1B2c3",
+      unlockedInsertId: "paywall_unlocked:cs_test_a1B2c3",
+    });
+  });
+
+  it("accepts paywall_rejected with an insert id", () => {
+    expect(
+      parsePaywallInput({
+        event: "paywall_rejected",
+        visitorId: "swift-otter-4821",
+        insertId: "paywall_rejected:swift-otter-4821:1700000000000",
+      }),
+    ).toEqual({
+      event: "paywall_rejected",
+      visitorId: "swift-otter-4821",
+      sessionId: null,
+      insertId: "paywall_rejected:swift-otter-4821:1700000000000",
+      unlockedInsertId: null,
     });
   });
 
@@ -37,6 +59,19 @@ describe("parsePaywallInput", () => {
     ).toEqual({
       success: false,
       error: "Invalid checkout session.",
+    });
+  });
+
+  it("rejects a malformed insert id", () => {
+    expect(
+      parsePaywallInput({
+        event: "paywall_rejected",
+        visitorId: "abc",
+        insertId: "bad id",
+      }),
+    ).toEqual({
+      success: false,
+      error: "Invalid insert id.",
     });
   });
 });

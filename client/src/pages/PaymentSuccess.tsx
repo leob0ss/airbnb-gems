@@ -1,10 +1,16 @@
 import BrandMark from "@/components/BrandMark";
 import { Button } from "@/components/ui/button";
-import { track } from "@/lib/analytics";
+import { identifyVisitor, track } from "@/lib/analytics";
 import {
   isSearchPaywallUnlocked,
   markLifetimeAccess,
 } from "@/lib/listingAccess";
+import {
+  paidEventProperties,
+  paidInsertId,
+  unlockedEventProperties,
+  unlockedInsertId,
+} from "@/lib/paymentAnalytics";
 import {
   clearCheckoutPending,
   markCheckoutSessionProcessed,
@@ -26,6 +32,8 @@ async function logPaid(visitorId: string, sessionId: string) {
         event: "paywall_paid",
         visitorId,
         sessionId,
+        insertId: paidInsertId(sessionId),
+        unlockedInsertId: unlockedInsertId(sessionId),
       }),
     });
   } catch {
@@ -51,8 +59,11 @@ function fulfillCheckoutReturn(): boolean {
   markLifetimeAccess();
 
   const visitorId = getVisitorId();
-  track("paywall_paid", { session_id: sessionId });
-  track("paywall_unlocked", { trigger: "stripe_return" });
+  track("paywall_paid", paidEventProperties(sessionId), { sendInstantly: true });
+  track("paywall_unlocked", unlockedEventProperties(sessionId), {
+    sendInstantly: true,
+  });
+  identifyVisitor({ paid: true });
   void logPaid(visitorId, sessionId);
   return true;
 }

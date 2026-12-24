@@ -1,6 +1,7 @@
 import { Check, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { track } from "@/lib/analytics";
+import { rejectedInsertId } from "@/lib/paymentAnalytics";
 import {
   buildStripeCheckoutUrl,
   markCheckoutPending,
@@ -35,11 +36,18 @@ export default function PaywallModal({ visitorId, onClose }: PaywallModalProps) 
     if (outcomeLogged.current) return;
     outcomeLogged.current = true;
 
+    const insertId = rejectedInsertId(visitorId);
+    track("paywall_rejected", { $insert_id: insertId }, { sendInstantly: true });
+
     try {
       await fetch("/api/paywall", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ event: "paywall_rejected", visitorId }),
+        body: JSON.stringify({
+          event: "paywall_rejected",
+          visitorId,
+          insertId,
+        }),
       });
     } catch {
       // Closing the paywall should still work if logging fails.
@@ -61,7 +69,7 @@ export default function PaywallModal({ visitorId, onClose }: PaywallModalProps) 
     setError(null);
     setIsSubmitting(true);
     outcomeLogged.current = true;
-    track("paywall_checkout_started");
+    track("paywall_checkout_started", undefined, { sendInstantly: true });
     markCheckoutPending();
     window.location.assign(checkoutUrl);
   }
