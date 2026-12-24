@@ -2,6 +2,7 @@ import { insertPaywallEvent, isPaywallDbConfigured } from "./db.js";
 import { ENV } from "../_core/env.js";
 import { notifyOwner } from "../_core/notification.js";
 import { formatPacificTimestamp } from "../_core/pacificTime.js";
+import { captureServerEvent } from "../_core/posthog.js";
 
 export type PaywallEventResult =
   | { success: true; id: number; email: "sent" | "failed" | "not_configured" | "n/a" }
@@ -9,6 +10,12 @@ export type PaywallEventResult =
 
 const ALLOWED_EVENTS = new Set(["paywall_paid", "paywall_rejected"]);
 const SESSION_ID_RE = /^cs_(?:live|test)_[A-Za-z0-9]+$/;
+const INSERT_ID_RE = /^[A-Za-z0-9:_-]{1,160}$/;
+
+/** Lifetime access is $4.99. Revenue analytics expects the minor unit (cents). */
+export const LIFETIME_ACCESS_PRICE_CENTS = 499;
+export const LIFETIME_ACCESS_CURRENCY = "USD";
+export const LIFETIME_ACCESS_PRODUCT = "Airbnb Gems Lifetime Access";
 
 const EVENT_NOTIFICATIONS: Record<
   string,
@@ -21,16 +28,31 @@ const EVENT_NOTIFICATIONS: Record<
   },
 };
 
+function parseInsertId(value: unknown): string | null | { error: string } {
+  if (value == null || value === "") return null;
+  if (typeof value !== "string" || !INSERT_ID_RE.test(value)) {
+    return { error: "Invalid insert id." };
+  }
+  return value;
+}
+
 export function parsePaywallInput(
   body: unknown
 ):
   | PaywallEventResult
-  | { event: string; visitorId: string | null; sessionId: string | null } {
+  | {
+      event: string;
+      visitorId: string | null;
+      sessionId: string | null;
+      insertId: string | null;
+      unlockedInsertId: string | null;
+    } {
   if (!body || typeof body !== "object") {
     return { success: false, error: "Invalid request body." };
   }
 
-  const { event, visitorId, sessionId } = body as Record<string, unknown>;
+  const { event, visitorId, sessionId, insertId, unlockedInsertId } =
+    body as Record<string, unknown>;
 
   if (typeof event !== "string" || !ALLOWED_EVENTS.has(event)) {
     return { success: false, error: "Invalid event." };
@@ -52,11 +74,62 @@ export function parsePaywallInput(
     normalizedSessionId = sessionId;
   }
 
+  const normalizedInsertId = parseInsertId(insertId);
+  if (normalizedInsertId && typeof normalizedInsertId === "object") {
+    return { success: false, error: normalizedInsertId.error };
+  }
+
+  const normalizedUnlockedInsertId = parseInsertId(unlockedInsertId);
+  if (
+    normalizedUnlockedInsertId &&
+    typeof normalizedUnlockedInsertId === "object"
+  ) {
+    return { success: false, error: normalizedUnlockedInsertId.error };
+  }
+
   return {
     event,
     visitorId: normalizedVisitorId,
     sessionId: normalizedSessionId,
+    insertId: normalizedInsertId,
+    unlockedInsertId: normalizedUnlockedInsertId,
   };
+}
+
+async function capturePaywallAnalytics(parsed: {
+  event: string;
+  visitorId: string | null;
+  sessionId: string | null;
+  insertId: string | null;
+  unlockedInsertId: string | null;
+}): Promise<void> {
+  const distinctId = parsed.visitorId;
+  if (!distinctId) return;
+
+  if (parsed.event === "paywall_paid") {
+    const insertId =
+      parsed.insertId ??
+      (parsed.sessionId ? `paywall_paid:${parsed.sessionId}` : null);
+    await captureServerEvent("paywall_paid", distinctId, {
+      session_id: parsed.sessionId,
+      revenue: LIFETIME_ACCESS_PRICE_CENTS,
+      currency: LIFETIME_ACCESS_CURRENCY,
+      product: LIFETIME_ACCESS_PRODUCT,
+      $insert_id: insertId,
+    });
+    await captureServerEvent("paywall_unlocked", distinctId, {
+      trigger: "stripe_return",
+      session_id: parsed.sessionId,
+      $insert_id:
+        parsed.unlockedInsertId ??
+        (parsed.sessionId ? `paywall_unlocked:${parsed.sessionId}` : null),
+    });
+    return;
+  }
+
+  await captureServerEvent("paywall_rejected", distinctId, {
+    $insert_id: parsed.insertId,
+  });
 }
 
 export async function submitPaywallEvent(body: unknown): Promise<PaywallEventResult> {
@@ -99,6 +172,12 @@ export async function submitPaywallEvent(body: unknown): Promise<PaywallEventRes
     } catch (error) {
       console.error("[Paywall] Event not saved:", error);
     }
+  }
+
+  try {
+    await capturePaywallAnalytics(parsed);
+  } catch (error) {
+    console.error("[Paywall] PostHog capture failed:", error);
   }
 
   return { success: true, id, email };

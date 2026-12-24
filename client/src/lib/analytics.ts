@@ -41,8 +41,16 @@ type TrackProperty =
 export function track(
   event: string,
   properties?: Record<string, TrackProperty>,
+  options?: { sendInstantly?: boolean },
 ): void {
   if (!POSTHOG_KEY) return;
+  if (options?.sendInstantly) {
+    posthog.capture(event, properties, {
+      send_instantly: true,
+      transport: "sendBeacon",
+    });
+    return;
+  }
   posthog.capture(event, properties);
 }
 
