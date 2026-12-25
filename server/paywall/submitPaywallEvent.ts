@@ -139,6 +139,10 @@ export async function submitPaywallEvent(body: unknown): Promise<PaywallEventRes
   // Email first, like the Describe search email: it must not depend on the
   // database being reachable.
   let email: "sent" | "failed" | "not_configured" | "n/a" = "n/a";
+  if (parsed.event === "paywall_paid" && !parsed.sessionId) {
+    return { success: false, error: "Invalid checkout session." };
+  }
+
   if (parsed.event === "paywall_paid") {
     const notification = EVENT_NOTIFICATIONS[parsed.event];
     const visitorLine = parsed.visitorId

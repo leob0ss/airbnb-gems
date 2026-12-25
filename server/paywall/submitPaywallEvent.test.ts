@@ -2,11 +2,17 @@ import { describe, expect, it } from "vitest";
 import { parsePaywallInput } from "./submitPaywallEvent";
 
 describe("parsePaywallInput", () => {
-  it("accepts paywall_paid with visitor", () => {
-    expect(parsePaywallInput({ event: "paywall_paid", visitorId: "abc" })).toEqual({
+  it("accepts paywall_paid with visitor and checkout session", () => {
+    expect(
+      parsePaywallInput({
+        event: "paywall_paid",
+        visitorId: "abc",
+        sessionId: "cs_live_abc123",
+      }),
+    ).toEqual({
       event: "paywall_paid",
       visitorId: "abc",
-      sessionId: null,
+      sessionId: "cs_live_abc123",
       insertId: null,
       unlockedInsertId: null,
     });
@@ -57,6 +63,16 @@ describe("parsePaywallInput", () => {
     expect(
       parsePaywallInput({ event: "paywall_paid", sessionId: "not-a-session" }),
     ).toEqual({
+      success: false,
+      error: "Invalid checkout session.",
+    });
+  });
+
+  it("rejects a paid event with no checkout session", async () => {
+    const { submitPaywallEvent } = await import("./submitPaywallEvent");
+    await expect(
+      submitPaywallEvent({ event: "paywall_paid", visitorId: "abc" }),
+    ).resolves.toEqual({
       success: false,
       error: "Invalid checkout session.",
     });

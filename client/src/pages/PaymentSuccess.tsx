@@ -1,16 +1,11 @@
 import BrandMark from "@/components/BrandMark";
 import { Button } from "@/components/ui/button";
-import { identifyVisitor, track } from "@/lib/analytics";
+import { identifyVisitor } from "@/lib/analytics";
 import {
   isSearchPaywallUnlocked,
   markLifetimeAccess,
 } from "@/lib/listingAccess";
-import {
-  paidEventProperties,
-  paidInsertId,
-  unlockedEventProperties,
-  unlockedInsertId,
-} from "@/lib/paymentAnalytics";
+import { paidInsertId, unlockedInsertId } from "@/lib/paymentAnalytics";
 import {
   clearCheckoutPending,
   markCheckoutSessionProcessed,
@@ -41,7 +36,7 @@ async function logPaid(visitorId: string, sessionId: string) {
   }
 }
 
-function fulfillCheckoutReturn(): boolean {
+async function fulfillCheckoutReturn(): Promise<boolean> {
   const sessionId = readCheckoutSessionId(window.location.search);
   if (sessionId) {
     const nextUrl = stripCheckoutReturnParams(window.location.href);
@@ -59,12 +54,10 @@ function fulfillCheckoutReturn(): boolean {
   markLifetimeAccess();
 
   const visitorId = getVisitorId();
-  track("paywall_paid", paidEventProperties(sessionId), { sendInstantly: true });
-  track("paywall_unlocked", unlockedEventProperties(sessionId), {
-    sendInstantly: true,
-  });
   identifyVisitor({ paid: true });
-  void logPaid(visitorId, sessionId);
+  // The API records paywall_paid and paywall_unlocked once. Capturing them
+  // here as well made PostHog count one payment twice.
+  await logPaid(visitorId, sessionId);
   return true;
 }
 
@@ -74,10 +67,16 @@ export default function PaymentSuccess() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const ok = fulfillCheckoutReturn();
-    setUnlocked(ok);
-    setReady(true);
-    if (!ok) setLocation("/");
+    let cancelled = false;
+    void fulfillCheckoutReturn().then((ok) => {
+      if (cancelled) return;
+      setUnlocked(ok);
+      setReady(true);
+      if (!ok) setLocation("/");
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [setLocation]);
 
   if (!ready || !unlocked) {
