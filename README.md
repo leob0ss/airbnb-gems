@@ -49,7 +49,7 @@ pnpm dev
 3. **Resend** env vars: `NOTIFY_EMAIL`, `RESEND_API_KEY`, optional `RESEND_FROM`.
 4. Optional: `VITE_GOOGLE_MAPS_API_KEY` for the desktop map view.
 5. Optional: `VITE_POSTHOG_PROJECT_TOKEN` (+ `VITE_POSTHOG_HOST`) for product analytics. The same token is reused by `/api/filter-request` for server-side capture (`POSTHOG_PROJECT_API_KEY` / `POSTHOG_HOST` override if you want a separate server key). Visitors are identified by the same `visitor_id` stored in the browser, so Person → Activity in PostHog shows their event stream. Email is attached via `identify`, not as a regular event property.
-6. Paywall: the live Payment Link is `https://buy.stripe.com/4gMfZgcjtewz4e95MzafS01`. Override it with `VITE_STRIPE_PAYMENT_LINK` if needed. On the Payment Link, set **After the payment** to redirect to `https://airbnb-gems.vercel.app/payment/success?session_id={CHECKOUT_SESSION_ID}`. The third search (and `/v1` after 8 listing clicks) opens Stripe; returning to `/payment/success` with that session id unlocks lifetime access in the browser.
+6. Paywall: the live Payment Link is `https://buy.stripe.com/4gMfZgcjtewz4e95MzafS01`. Override it with `VITE_STRIPE_PAYMENT_LINK` if needed. On the Payment Link, set **After the payment** to redirect to `https://airbnb-gems.vercel.app/payment/success?session_id={CHECKOUT_SESSION_ID}`, and set customer creation to always. The third search (and `/v1` after 8 listing clicks) opens Stripe; returning to `/payment/success` with that session id unlocks lifetime access in the browser. Set server-only `STRIPE_SECRET_KEY` so the paid return can stamp the Stripe customer with the visitor id. PostHog uses that stamp to attach Stripe revenue to the person.
 
 ## Analytics events
 
