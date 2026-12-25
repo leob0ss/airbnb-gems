@@ -91,7 +91,7 @@ export default function PaywallModal({ visitorId, onClose }: PaywallModalProps) 
           <X className="w-5 h-5" />
         </button>
 
-        <div className="bg-gradient-to-b from-[#FFF0F3] to-background px-8 pt-8 pb-5">
+        <div className="bg-gradient-to-b from-[#FFF0F3] dark:from-[#FF385C]/15 to-background px-8 pt-8 pb-5">
           <p className="text-xs font-semibold uppercase tracking-widest text-[#FF385C] mb-3">
             Out of free searches
           </p>
