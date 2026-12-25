@@ -37,7 +37,6 @@ export default function PaywallModal({ visitorId, onClose }: PaywallModalProps) 
     outcomeLogged.current = true;
 
     const insertId = rejectedInsertId(visitorId);
-    track("paywall_rejected", { $insert_id: insertId }, { sendInstantly: true });
 
     try {
       await fetch("/api/paywall", {
