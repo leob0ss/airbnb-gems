@@ -3,6 +3,7 @@ import { ENV } from "../_core/env.js";
 import { notifyOwner } from "../_core/notification.js";
 import { formatPacificTimestamp } from "../_core/pacificTime.js";
 import { captureServerEvent } from "../_core/posthog.js";
+import { linkStripeCustomerToVisitor } from "./linkStripeCustomer.js";
 
 export type PaywallEventResult =
   | { success: true; id: number; email: "sent" | "failed" | "not_configured" | "n/a" }
@@ -182,6 +183,10 @@ export async function submitPaywallEvent(body: unknown): Promise<PaywallEventRes
     await capturePaywallAnalytics(parsed);
   } catch (error) {
     console.error("[Paywall] PostHog capture failed:", error);
+  }
+
+  if (parsed.event === "paywall_paid") {
+    await linkStripeCustomerToVisitor(parsed.sessionId, parsed.visitorId);
   }
 
   return { success: true, id, email };

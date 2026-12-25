@@ -9,4 +9,5 @@ export const ENV = {
     "",
   posthogHost: process.env.POSTHOG_HOST || "https://us.i.posthog.com",
   anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? "",
+  stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? "",
 };
