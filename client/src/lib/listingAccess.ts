@@ -34,7 +34,7 @@ export function shouldShowPaywall(): boolean {
 }
 
 /** The Nth search (Describe or category) is the first one behind the paywall. */
-export const PAYWALL_SEARCH_NUMBER = 3;
+export const PAYWALL_SEARCH_NUMBER = 5;
 
 // localStorage (not sessionStorage) so closing the tab or coming back
 // tomorrow doesn't reset the count.
